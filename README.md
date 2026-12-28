@@ -12,8 +12,7 @@
 ![parity probing and extracting the bundled sample legacy project, then gating a spec that passes and one with a rule removed](docs/assets/parity-run.gif)
 
 The run above is on the bundled `fixtures/SampleLegacy`: probe the project, extract all twelve forms, gate a
-spec that covers one form, then delete one rule and watch the gate fail. The commands are in
-[Quickstart on the fixture](#quickstart-on-the-fixture).
+spec that covers one form, then delete one rule and watch the gate fail. [Quickstart on the fixture](#quickstart-on-the-fixture) runs the same steps on one form.
 
 One tool, one purpose: reverse-engineer a legacy WinForms module into a **citable manifest**, and
 refuse any spec written from it that does not **cover** that manifest. It exists so that an agent
@@ -48,8 +47,10 @@ from the manifest, which the agent cannot shrink.
 
 ## Results
 
-Numbers from the bundled sample project, `fixtures/SampleLegacy`, by running the commands in the capture above
-on a Linux machine with the .NET 10 SDK:
+Numbers from the bundled sample project, `fixtures/SampleLegacy`, on a Linux machine with the .NET 10 SDK. The
+extract row is `bin/parity extract --config fixtures/extract.config.json --module PolicyWizard` (all forms). The
+gate rows lint the bundled spec as in the quickstart; the last row deletes the rule
+`R-PolicyWizardStep3-004` first:
 
 | Step | Result |
 |---|---|
@@ -58,7 +59,7 @@ on a Linux machine with the .NET 10 SDK:
 | Extract cost | 42 of 43 files loaded, 1.1 s, 123 MB peak memory |
 | Not interpreted | 0 raw statements; 4 diagnostics, each one named in the manifest |
 | `parity lint --gate` on the bundled spec for `PolicyWizardStep3` | 12 rules, 0 errors, 1 warning, 4 fixtures (0 synthetic) |
-| The same spec with one rule deleted | 2 errors (`COV-EVENT`, `COV-HANDLER`), exit code 1 |
+| The same spec with `R-PolicyWizardStep3-004` deleted | 2 errors (`COV-EVENT`, `COV-HANDLER`), exit code 1 |
 
 The last row is the point: a missing rule cannot go unnoticed, because coverage is computed from the manifest.
 These are fixture figures, not a claim about any real codebase.

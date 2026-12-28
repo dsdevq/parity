@@ -16,7 +16,7 @@ public sealed partial class IssueTests
         // on Load and by RefundPayoutForm on a click, each setting its inputs; it calls GetPayeeAccounts and VerifyPayoutAccount.
         // examples/Payouts holds the reviewed registry, the fixtures (two recorded, one synthetic) and the spec.
         // output: a green registry check and spec gate, nothing written outside the module's manifests, module.json, registry,
-        // spec and fixtures, and every context question an evaluation asks answered by those files
+        // spec and fixtures, and each context question listed below answered by those files
         var root = Path.Combine(_f.OutRoot, "issue18");
         var example = Path.Combine(_f.RepoRoot, "examples", "Payouts");
         var legacy = Path.Combine(_f.RepoRoot, "fixtures");
