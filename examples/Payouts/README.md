@@ -1,6 +1,6 @@
 # Example: Payouts
 
-The acceptance unit from the pilot evaluation (#18, `docs/pilot-metrics.md`), as a module folder after
+The acceptance unit (#18, `docs/evaluation-metrics.md`), as a module folder after
 `extract`, `map` and `specify`. `PayeeLookupPanel` under `fixtures/SampleLegacy`:
 
 - has two tenant variants, Larkspur (a subclass) and Thistle (a variant project), handed out by `PayeeLookupPanelFactory`;

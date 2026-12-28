@@ -238,7 +238,7 @@ reflection?`: what the host does with the instance. A `GetMethod(...).Invoke` on
 `reflection: true`. They come from the body that creates the instance; when the host keeps it in a field or
 property, `reads` also holds what the host's other handlers and methods read from it (a pay button reading
 the embedded panel's `SelectedAccount`), each at the line of the read. Calls and sets made from those other
-bodies are not recorded yet (`docs/pilot-metrics.md`, Known gaps).
+bodies are not recorded yet (`docs/evaluation-metrics.md`, Known gaps).
 
 ## Schema history
 
