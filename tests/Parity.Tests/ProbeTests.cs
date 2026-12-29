@@ -1,3 +1,6 @@
+using System.Reflection;
+using System.Runtime.Versioning;
+using Microsoft.CodeAnalysis;
 using Parity.Passes;
 using Parity.Project;
 using Xunit;
@@ -55,6 +58,24 @@ public sealed class ProjectTests
         Assert.Contains(diags, d => d.Message.Contains("DevExpress.Missing.v1"));
         Assert.Contains(diags, d => d.Message.Contains("ProjectReference 'B'"));
         Directory.Delete(tmp, true);
+    }
+
+    [Fact]
+    public void embedded_runtime_references_belong_to_paritys_own_target_framework_not_the_sdks_bundled_runtime()
+    {
+        // CI build fix: a .NET 11 SDK building this net10.0 project bundles the 11.0 reference pack, and the build must
+        // still embed the net10.0 reference assemblies
+        var dir = AppContext.BaseDirectory;
+        while (dir != null && !File.Exists(Path.Combine(dir, "Parity.sln"))) dir = Path.GetDirectoryName(dir);
+        var project = CsprojReader.Read(Path.Combine(dir!, "fixtures", "SampleLegacy", "SampleLegacy.csproj"));
+        var cfg = new Parity.Model.ExtractConfig { IncludeRuntimeReferences = true, BaseDir = dir! };
+        var diags = new List<Parity.Model.Diagnostic>();
+        var refs = CompilationBuilder.BuildReferences(project, cfg, diags);
+        Assert.Empty(diags);
+        var runtime = Assert.Single(refs.OfType<PortableExecutableReference>(), r => r.Display == "refs/System.Runtime.dll");
+        var embedded = ((AssemblyMetadata)runtime.GetMetadata()).GetModules()[0].GetMetadataReader().GetAssemblyDefinition().Version;
+        var target = new FrameworkName(typeof(CompilationBuilder).Assembly.GetCustomAttribute<TargetFrameworkAttribute>()!.FrameworkName).Version;
+        Assert.Equal((target.Major, target.Minor), (embedded.Major, embedded.Minor));
     }
 
     [Fact]
