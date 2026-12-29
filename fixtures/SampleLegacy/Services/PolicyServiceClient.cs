@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace SampleLegacy.Services
 {
-    // Stand-in for the generated WCF/old-API proxy. At work this is the type behind the gateway.
+    // Stand-in for the generated WCF/old-API proxy. In a real project this is the type behind the gateway.
     public class PolicyServiceClient : IPolicyService
     {
         public PremiumLimitsDto GetPremiumLimits(int productId) { return new PremiumLimitsDto(); }

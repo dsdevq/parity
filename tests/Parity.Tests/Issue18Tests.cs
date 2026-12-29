@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Parity.Tests;
 
-/// <summary>Issue #18: the pilot acceptance run - one unit with variants, hosts and replies taken through extract, map and the spec gate.</summary>
+/// <summary>Issue #18: the acceptance run - one unit with variants, hosts and replies taken through extract, map and the spec gate.</summary>
 public sealed partial class IssueTests
 {
     [Fact]
@@ -16,7 +16,7 @@ public sealed partial class IssueTests
         // on Load and by RefundPayoutForm on a click, each setting its inputs; it calls GetPayeeAccounts and VerifyPayoutAccount.
         // examples/Payouts holds the reviewed registry, the fixtures (two recorded, one synthetic) and the spec.
         // output: a green registry check and spec gate, nothing written outside the module's manifests, module.json, registry,
-        // spec and fixtures, and every context question the pilot asked answered by those files
+        // spec and fixtures, and each context question listed below answered by those files
         var root = Path.Combine(_f.OutRoot, "issue18");
         var example = Path.Combine(_f.RepoRoot, "examples", "Payouts");
         var legacy = Path.Combine(_f.RepoRoot, "fixtures");

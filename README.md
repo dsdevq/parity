@@ -1,5 +1,19 @@
 # parity
 
+[![build](https://github.com/dsdevq/parity/actions/workflows/ci.yml/badge.svg)](https://github.com/dsdevq/parity/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/dsdevq/parity)](https://github.com/dsdevq/parity/releases)
+[![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)](https://dotnet.microsoft.com/download/dotnet/10.0)
+[![license: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+**Prove a rewrite's spec covers everything the legacy screen did.**
+
+**Status:** frozen, maintained on request.
+
+![parity probing and extracting the bundled sample legacy project, then gating a spec that passes and one with a rule removed](docs/assets/parity-run.gif)
+
+The run above is on the bundled `fixtures/SampleLegacy`: probe the project, extract all twelve forms, gate a
+spec that covers one form, then delete one rule and watch the gate fail. [Quickstart on the fixture](#quickstart-on-the-fixture) runs the same steps on one form.
+
 One tool, one purpose: reverse-engineer a legacy WinForms module into a **citable manifest**, and
 refuse any spec written from it that does not **cover** that manifest. It exists so that an agent
 porting a legacy screen never has to guess, because everything it may claim has an id and a line.
@@ -21,7 +35,7 @@ legacy csproj ──extract──> manifests/<Form>.json + .md   (deterministic,
 
 ## Why
 
-A 50-million-line solution with 800 projects cannot be loaded, read, or remembered by a model. An
+A large legacy solution cannot be loaded, read, or remembered by a model. An
 agent told to "port this form" opens a 5,000-line file, reads part of it, and extrapolates the rest.
 The result looks right and is wrong somewhere, and nothing it learned survives the session.
 
@@ -30,6 +44,25 @@ every control, property, binding and event wiring is one statement with a known 
 are methods with a resolvable call graph. So the facts can be extracted once by a tool, given stable
 ids, and the agent's job shrinks to writing rules that cite those ids. A lint then computes coverage
 from the manifest, which the agent cannot shrink.
+
+## Results
+
+Numbers from the bundled sample project, `fixtures/SampleLegacy`, on a Linux machine with the .NET 10 SDK. The
+extract row is `bin/parity extract --config fixtures/extract.config.json --module PolicyWizard` (all forms). The
+gate rows lint the bundled spec as in the quickstart; the last row deletes the rule
+`R-PolicyWizardStep3-004` first:
+
+| Step | Result |
+|---|---|
+| `parity probe` | 43 files, 1,999 lines, 12 designer files, 504 `InitializeComponent` statements, 43 event wirings |
+| `parity extract`, all 12 forms | 107 controls, 59 events, 59 handlers, 21 methods, 12 service calls, 1 dynamic control |
+| Extract cost | 42 of 43 files loaded, 1.1 s, 123 MB peak memory |
+| Not interpreted | 0 raw statements; 4 diagnostics, each one named in the manifest |
+| `parity lint --gate` on the bundled spec for `PolicyWizardStep3` | 12 rules, 0 errors, 1 warning, 4 fixtures (0 synthetic) |
+| The same spec with `R-PolicyWizardStep3-004` deleted | 2 errors (`COV-EVENT`, `COV-HANDLER`), exit code 1 |
+
+The last row is the point: a missing rule cannot go unnoticed, because coverage is computed from the manifest.
+These are fixture figures, not a claim about any real codebase.
 
 ## What you get
 
@@ -68,7 +101,7 @@ dotnet test             # tests over the fixture: extraction, duplicates, every 
 bin/parity --help       # Windows: bin\parity.cmd --help
 ```
 
-Self-contained single binary for a machine without the SDK (the usual case for a locked-down work laptop):
+Self-contained single binary for a machine without the SDK (for example a locked-down laptop):
 
 ```sh
 bin/publish.sh win-x64        # -> dist/win-x64/parity.exe (also linux-x64, osx-arm64)
@@ -106,8 +139,8 @@ Then delete a rule and run it again to see what the gate says.
    the namespaces or proxy types that constitute the old API client. The boundary is what turns a
    call into a `svc:` id. For references prefer `referencesFromProject: true` with `referenceDirs`
    pointing at the project's output folder: the tool then loads exactly the DLLs the csproj names.
-   **Never glob a solution-wide output folder**; a thousand DLLs behind a corporate antivirus took
-   over thirty minutes on a real machine, while the csproj's own hundred took forty seconds.
+   **Never glob a solution-wide output folder**: every DLL in it is loaded, and a virus scanner makes
+   each one slower. The csproj's own references are enough.
 3. **Copy `templates/control-categories.json`** next to it and add your custom controls. Categories
    decide which controls must appear in a spec and are shared with any scaffolding step.
 4. **Extract one small form**, not the biggest one. Check the summary line: `raw` and `diag` must be
@@ -131,7 +164,7 @@ Then delete a rule and run it again to see what the gate says.
    lists the rules to re-read for the others. `parity diff manifests/<Form>.prev.json manifests/<Form>.json`
    shows everything that changed.
 
-The work-side pieces that make the phases stick for an agent (skills, a hook that locks the legacy
+The pieces that make the phases stick for an agent (skills, a hook that locks the legacy
 path during specify and implement, a hook that lints on stop) are in `adopt/`. See `docs/adopt.md`.
 
 ## Handoff: setting up in the consuming repo
@@ -254,10 +287,10 @@ the compiler could not resolve that the index knows, and call-graph targets up t
 Everything else is referenced through `selfAssembly` and the bin folder as metadata. Memory therefore
 scales with the module, not the project. Every run prints `files loaded: n of m` and `peak-rss-mb`.
 
-On the fixture: one form, 6 of 20 files loaded, under a second, about 150 MB peak including the
+On the fixture: one form, 7 of 43 files loaded, under a second, about 120 MB peak including the
 runtime. Every run also prints the reference-load time and a line per round, so a slow run shows
 where the time goes. The one way to make it slow is to glob a solution-wide output folder as
-references: reference metadata is read lazily but per DLL, and a corporate antivirus pays per file.
+references: reference metadata is read lazily but per DLL, and a virus scanner pays per file.
 Use `referencesFromProject` or list the project's own output folder.
 
 ## The contract, in one table
@@ -289,7 +322,7 @@ your code, so your code's shapes reach it through issues:
   output before posting anyway.
 - **Lint mismatch**: the finding and the spec fragment.
 - **Fixture request**: a form under `fixtures/SampleLegacy` with invented names that reproduces the
-  pattern, ideally as a PR. A work-side agent can write that skeleton; nothing from the real codebase
+  pattern, ideally as a PR. An agent can write that skeleton; nothing from a real codebase
   may appear in it.
 
 ## Prior art and why this exists anyway
@@ -297,7 +330,7 @@ your code, so your code's shapes reach it through issues:
 Roslyn does the parsing; this tool is the few hundred lines around it that know what a form is. Two
 open-source projects cover parts of the designer side: a WinForms designer MCP server (control tree,
 properties, event wiring; no resx, no handler bodies, no call graph) and a solution-level legacy
-analyzer (needs the whole .sln loaded, which is the one thing a huge solution rules out). Neither has
+analyzer (needs the whole .sln loaded, which is the one thing a very large solution rules out). Neither has
 stable ids, locations, a service boundary, or a coverage lint, and those are the contract. Details in
 `docs/prior-art.md`.
 
@@ -309,7 +342,7 @@ fixtures/            WinFormsStubs (stand-ins for WinForms + DevExpress), Sample
 examples/            complete module folders: spec, registry, recorded and synthetic fixtures
 templates/           spec.md, extractor-debt.md, fixture.json, evidence.json, extract.config.json, control-categories.json, normalization.json, oracle.json
 adopt/               what goes into the consuming repo: skills, hooks, settings
-docs/                design, manifest schema, spec grammar, lint codes, adoption, the oracle layer, pilot metrics, prior art
+docs/                design, manifest schema, spec grammar, lint codes, adoption, the oracle layer, evaluation metrics, prior art
 tests/               xunit over the fixture, and a synthetic host with a per-call log for the oracle layer
 ```
 

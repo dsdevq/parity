@@ -1,10 +1,8 @@
-# Pilot metrics
+# Evaluation metrics
 
-How to tell whether parity pays for itself on a consuming team that already has a working method: a
-gap-driven research workflow plus a live acceptance ladder, where every fault the host raises names the
-field to build. The first pilot (issue #18) asked that question on one small embedded form and one large
-form. This page fixes six metrics for the next evaluation, says how each one is read from the tool's own
-outputs, and records the pilot as the baseline row.
+How to tell whether parity pays for itself on a team that already has a working method for porting a
+screen. This page fixes six metrics, says how each one is read from the tool's own outputs, and gives the
+figures the bundled acceptance unit produces, so the next evaluation knows what a good reading looks like.
 
 A metric that needs a human count says so. Every other figure comes from a line the tool prints or a file
 it writes, so two evaluations measure the same thing.
@@ -21,7 +19,7 @@ the rule. Count only the ids the existing workflow's tracker does not already ho
 The hours are the wall-clock from the first `parity extract` of the unit to the end of that comparison. The
 extract's own share is the `time:` on its `files loaded:` line, and the rest comes from the session
 timestamps. Report both workflows' figures for the same unit side by side, because the two find different
-kinds of gap: the ladder proves what the host accepts, and the spec sees what the host never enforces.
+kinds of gap: a live acceptance run proves what the host accepts, and the spec sees what the host never enforces.
 
 ### 2. Open questions per unit at the first gate
 
@@ -75,23 +73,10 @@ acknowledgement that is really a false positive as such in that line. The rate i
 diagnostics. Each false-positive class goes into an issue, gets a fixture pattern (`docs/testing.md`) and
 leaves the count. Raw statements are not part of this rate: they are always real work for the extractor.
 
-## Baseline
+## Acceptance unit
 
-The pilot used parity at 8977f4e, before #14-#17 and #19-#25 landed. Its figures are the baseline.
-
-| Metric | Pilot (8977f4e) |
-|---|---|
-| Extract | small form 4.7 s (17 controls, 1 service call); large form 22 s (679 controls, 219 events, 210 handlers, 32 service calls) |
-| 1. Gaps found per hour | 5 gaps the host never rejects, on top of the 2 the existing workflow found (both from host faults); hours not recorded |
-| 2. Open questions at the first gate | 8 (7 context) |
-| 3. Human research answers | 8, closed by hand research in a side file the tool cannot read |
-| 4. Rules with a real recorded fixture | not measurable: fixtures carried no provenance before #24 |
-| 5. Fix released to spec green | not measurable: a re-extract left the spec STALE with no diff and no rebind (#25) |
-| 6. Diagnostic false-positive rate | not counted |
-| Specify / implement | 22 rules, lint green; 68 tests passing, 7 `it.todo`, gate green despite the todos (#16) |
-
-The acceptance unit below is not a pilot measurement. It shows what the tool reads off a unit of the same
-shape today, so the next evaluation knows what a good figure looks like.
+These figures come from the bundled fixture, not from a real codebase. They show what the tool reads off
+a unit with two tenant variants, two hosts and two services.
 
 | Metric | Acceptance unit (`examples/Payouts`) |
 |---|---|
@@ -103,7 +88,7 @@ shape today, so the next evaluation knows what a good figure looks like.
 
 ## The acceptance test
 
-The pilot proposed an acceptance test for the tool: one unit with two tenant variants, embedded in two
+The acceptance test for the tool is one unit with two tenant variants, embedded in two
 hosts, calling two or more services; a good run gives a green gate with no side files and no hand research.
 `IssueTests.issue_18_a_unit_with_two_variants_two_hosts_and_recorded_and_synthetic_replies_passes_extract_map_and_the_gate_with_no_side_files`
 is that test, run on the fixture through the same calls the CLI makes:
