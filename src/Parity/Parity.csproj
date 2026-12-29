@@ -18,12 +18,34 @@
   </ItemGroup>
   <!-- A small set of .NET reference assemblies travels inside the binary, so "includeRuntimeReferences"
        works the same from a single-file publish as from the SDK. Legacy .NET Framework projects should
-       set it to false and point "references" at the v4.x Reference Assemblies folder instead. -->
+       set it to false and point "references" at the v4.x Reference Assemblies folder instead.
+       The files are the references the SDK resolved for this project's own target framework. A path built
+       from $(BundledNETCoreAppPackageVersion) breaks on an SDK newer than that framework: a .NET 11 SDK
+       bundles the 11.0 pack, which has no ref/net10.0 folder (CS1566). -->
   <ItemGroup>
-    <_ParityRefRoot Include="$(NetCoreTargetingPackRoot)/Microsoft.NETCore.App.Ref/$(BundledNETCoreAppPackageVersion)/ref/net10.0" />
-    <EmbeddedResource Include="@(_ParityRefRoot->'%(Identity)/System.Runtime.dll');@(_ParityRefRoot->'%(Identity)/netstandard.dll');@(_ParityRefRoot->'%(Identity)/mscorlib.dll');@(_ParityRefRoot->'%(Identity)/System.Collections.dll');@(_ParityRefRoot->'%(Identity)/System.Linq.dll');@(_ParityRefRoot->'%(Identity)/System.ComponentModel.dll');@(_ParityRefRoot->'%(Identity)/System.ComponentModel.Annotations.dll');@(_ParityRefRoot->'%(Identity)/System.ComponentModel.Primitives.dll');@(_ParityRefRoot->'%(Identity)/System.ComponentModel.TypeConverter.dll');@(_ParityRefRoot->'%(Identity)/System.Drawing.Primitives.dll');@(_ParityRefRoot->'%(Identity)/System.ObjectModel.dll');@(_ParityRefRoot->'%(Identity)/System.Runtime.Extensions.dll');@(_ParityRefRoot->'%(Identity)/System.Console.dll');@(_ParityRefRoot->'%(Identity)/System.Text.RegularExpressions.dll');@(_ParityRefRoot->'%(Identity)/System.Resources.ResourceManager.dll');@(_ParityRefRoot->'%(Identity)/System.Collections.Concurrent.dll')"
-                      LogicalName="refs/%(Filename)%(Extension)" />
+    <ParityRuntimeReference Include="System.Runtime;netstandard;mscorlib;System.Collections;System.Linq;System.ComponentModel;System.ComponentModel.Annotations;System.ComponentModel.Primitives;System.ComponentModel.TypeConverter;System.Drawing.Primitives;System.ObjectModel;System.Runtime.Extensions;System.Console;System.Text.RegularExpressions;System.Resources.ResourceManager;System.Collections.Concurrent" />
   </ItemGroup>
+  <PropertyGroup>
+    <PrepareResourcesDependsOn>ParityEmbedRuntimeReferences;$(PrepareResourcesDependsOn)</PrepareResourcesDependsOn>
+  </PropertyGroup>
+  <Target Name="ParityEmbedRuntimeReferences" DependsOnTargets="ResolveTargetingPackAssets">
+    <ItemGroup>
+      <!-- one item per Microsoft.NETCore.App reference, its identity the bare file name so Exclude below
+           matches it against ParityRuntimeReference -->
+      <_ParityFrameworkReference Include="%(Reference.Filename)"
+                                 Condition="'%(Reference.FrameworkReferenceName)' == 'Microsoft.NETCore.App'"
+                                 ParityPath="%(Reference.FullPath)"
+                                 LogicalName="refs/%(Reference.Filename)%(Reference.Extension)" />
+      <_ParityFrameworkReferenceUnused Include="@(_ParityFrameworkReference)" Exclude="@(ParityRuntimeReference)" />
+      <_ParityRuntimeReferenceFound Include="@(_ParityFrameworkReference)" Exclude="@(_ParityFrameworkReferenceUnused)" />
+      <_ParityRuntimeReferenceMissing Include="@(ParityRuntimeReference)" Exclude="@(_ParityFrameworkReference)" />
+    </ItemGroup>
+    <Error Condition="'@(_ParityRuntimeReferenceMissing)' != ''"
+           Text="The Microsoft.NETCore.App references resolved for $(TargetFramework) lack @(_ParityRuntimeReferenceMissing->'%(Identity).dll', ', '), which parity embeds for includeRuntimeReferences." />
+    <ItemGroup>
+      <EmbeddedResource Include="@(_ParityRuntimeReferenceFound->'%(ParityPath)')" />
+    </ItemGroup>
+  </Target>
   <!-- The adopt kit (hooks, skills, settings, kit.json) and the templates travel inside the binary, so
        "parity init" works from a lone copy of it and the kit always matches the tool that reads its config keys. -->
   <ItemGroup>
